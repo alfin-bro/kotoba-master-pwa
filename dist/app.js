@@ -887,6 +887,15 @@ async function openFlashcards(bookId, bab, partNum) {
   renderFlashcard();
 }
 
+function applyWordSizeClass(el, text) {
+  if (!el) return;
+  el.classList.remove('word-md', 'word-lg', 'word-xl');
+  const len = String(text || '').length;
+  if (len >= 11) el.classList.add('word-xl');
+  else if (len >= 8) el.classList.add('word-lg');
+  else if (len >= 5) el.classList.add('word-md');
+}
+
 function renderFlashcard() {
   if (!fcWords.length) return;
   const word = fcWords[fcIndex];
@@ -911,6 +920,7 @@ function renderFlashcard() {
   document.getElementById('fc-bab-tag').textContent = `Bab ${activeChapterBab} • Bagian ${activePartNum}`;
   const kanjiEl = document.getElementById('fc-kanji-display');
   kanjiEl.innerHTML = word.rubyHtml;
+  applyWordSizeClass(kanjiEl, word.kanji);
   kanjiEl.classList.toggle('hide-furigana', !showFurigana);
 
   // Verb Group Badge (bottom of card, only for KK1/KK2/KK3)
@@ -1174,6 +1184,7 @@ function renderPracticeQuestion() {
     distractors = getDistractors(word, prStageWords, 'meaning');
     isJpOptions = false;
   }
+  applyWordSizeClass(wordDisplay, word.kanji);
 
   const options = shuffleArray([correctValue, ...distractors]);
   const optContainer = document.getElementById('pr-options');
@@ -1479,6 +1490,7 @@ function renderExamQuestion() {
     distractors = getDistractors(w, exStageWords, 'meaning');
     isJpOptions = false;
   }
+  applyWordSizeClass(display, w.kanji);
 
   const options = shuffleArray([correctValue, ...distractors]);
   const container = document.getElementById('ex-options');
@@ -1893,6 +1905,7 @@ function renderSrsCard() {
   document.getElementById('srs-pos').textContent = word.pos;
   const kanjiEl = document.getElementById('srs-kanji-display');
   kanjiEl.innerHTML = word.rubyHtml;
+  applyWordSizeClass(kanjiEl, word.kanji);
   kanjiEl.classList.toggle('hide-furigana', !showFurigana);
 
   const vgWrap = document.getElementById('srs-verb-group-wrap');

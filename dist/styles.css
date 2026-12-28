@@ -181,13 +181,14 @@ button:disabled {
 .brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
+  flex: 1;
 }
 
 .brand-mark {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
   border-radius: var(--r-sm);
   background: var(--ink);
@@ -197,42 +198,44 @@ button:disabled {
   justify-content: center;
   font-family: var(--font-jp);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .brand-title {
   font-family: var(--font-display);
-  font-size: 17px;
+  font-size: clamp(14px, 4vw, 17px);
   font-weight: 600;
   letter-spacing: -0.02em;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .timer-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 11px;
+  gap: 4px;
+  height: 32px;
+  padding: 0 9px;
   border-radius: var(--r-pill);
   background: var(--surface);
   border: 1px solid var(--hairline);
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 
 .icon-btn {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   border-radius: var(--r-pill);
   background: var(--surface);
   border: 1px solid var(--hairline);
@@ -1186,11 +1189,26 @@ html.dark .btn-secondary {
 
 .fc-word {
   font-family: var(--font-jp);
-  font-size: clamp(46px, 13vw, 68px);
+  font-size: clamp(42px, 12vw, 64px);
   font-weight: 700;
-  line-height: 1.5;
-  word-break: break-word;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   color: var(--ink);
+}
+
+.fc-word.word-md {
+  font-size: clamp(30px, 8.2vw, 48px);
+}
+
+.fc-word.word-lg {
+  font-size: clamp(23px, 6.4vw, 38px);
+  line-height: 1.4;
+}
+
+.fc-word.word-xl {
+  font-size: clamp(19px, 5.2vw, 30px);
+  line-height: 1.4;
 }
 
 ruby {
@@ -1316,23 +1334,59 @@ html.dark .verb-group-pill {
 .fc-controls {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  gap: 10px;
+  gap: 8px;
+}
+
+.fc-controls .btn {
+  padding: 0 14px;
+  white-space: nowrap;
+  font-size: 14.5px;
 }
 
 .cta-strip {
   background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--r-lg);
-  padding: 12px 16px;
+  padding: 10px 14px 10px 18px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
 }
 
 .cta-label {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Circular Action Blue Arrow CTA Button (Apple × Duolingo tactile) */
+.cta-arrow-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  border-bottom: 3px solid #004999;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1), border-bottom-width 0.1s ease;
+}
+
+html.dark .cta-arrow-btn {
+  border-bottom-color: #0051a8;
+}
+
+.cta-arrow-btn:active {
+  transform: translateY(2px) scale(0.96);
+  border-bottom-width: 1px;
+}
+
+.cta-arrow-btn svg {
+  width: 19px;
+  height: 19px;
 }
 
 /* ===== QUIZ & EXAM CARDS (Zero-Scroll Mobile 100dvh Fit) ===== */
@@ -1403,11 +1457,24 @@ html.dark .verb-group-pill {
 
 .quiz-word {
   font-family: var(--font-jp);
-  font-size: clamp(34px, 10vw, 54px);
+  font-size: clamp(34px, 10vw, 52px);
   font-weight: 700;
   line-height: 1.4;
-  word-break: break-word;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   color: var(--ink);
+}
+
+.quiz-word.word-md {
+  font-size: clamp(26px, 7.6vw, 42px);
+}
+
+.quiz-word.word-lg {
+  font-size: clamp(21px, 6vw, 34px);
+}
+
+.quiz-word.word-xl {
+  font-size: clamp(18px, 5vw, 28px);
 }
 
 .quiz-hint {
