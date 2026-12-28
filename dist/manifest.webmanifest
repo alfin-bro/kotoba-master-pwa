@@ -1,0 +1,31 @@
+{
+  "name": "Kotoba Master — Minna no Nihongo",
+  "short_name": "Kotoba Master",
+  "description": "Aplikasi ringan belajar kotoba Minna no Nihongo lengkap (N5–N2) dengan Flashcard, Latihan Repetitif, dan Ujian Hitung Mundur.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f5f5f7",
+  "theme_color": "#ffffff",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
