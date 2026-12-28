@@ -58,7 +58,7 @@ let fcWords = [];
 let fcIndex = 0;
 let isCardFlipped = false;
 
-// Practice State (3-Part Super Repetitive)
+// Practice State (3-Part Super Repetitive + Duolingo Combo)
 let prSession = 1;
 let prPart = 1;
 let prQueue = [];
@@ -66,11 +66,23 @@ let prTotalUnique = 0;
 let prAnsweredCount = 0;
 let prCorrectCount = 0;
 let prMistakes = 0;
+let prCombo = 0;
 let prMissedWords = [];
 let prCurrentItem = null;
 let prAnswered = false;
 let prStageWords = [];
 let prPartId = '';
+
+// SRS State (Spaced Repetition System)
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SRS_GOOD_DAYS = [1, 3, 7, 14, 30];
+const SRS_EASY_DAYS = [4, 7, 14, 28, 45];
+let srsMode = 'due';
+let srsQueue = [];
+let srsTotalInSession = 0;
+let srsReviewedCount = 0;
+let srsCurrentItem = null;
+let srsFlipped = false;
 
 // Exam State
 let exQuestions = [];
@@ -104,6 +116,8 @@ function defaultProgress() {
     practiceS2: {},
     practiceParts: {},
     examPassed: {},
+    srs: {},
+    srsSyncedParts: {},
     xp: 0,
     streak: 1,
     lastStudyDate: getTodayKey(),
@@ -127,6 +141,8 @@ function loadProgress() {
         practiceS2: parsed.practiceS2 || {},
         practiceParts: parsed.practiceParts || {},
         examPassed: parsed.examPassed || {},
+        srs: parsed.srs || {},
+        srsSyncedParts: parsed.srsSyncedParts || {},
         lastSelection: parsed.lastSelection || defaults.lastSelection
       };
     }
@@ -548,6 +564,8 @@ function navigateNav(targetView) {
       openFlashcards(activeBookId, activeChapterBab, activePartNum);
     } else if (targetView === 'practice') {
       startPractice(activeBookId, activeChapterBab, activePartNum, 1);
+    } else if (targetView === 'srs') {
+      openSrsView('due');
     } else if (targetView === 'exam') {
       startExam(activeBookId, activeChapterBab, activePartNum);
     }
@@ -567,13 +585,54 @@ function navigateNav(targetView) {
 function switchView(viewName) {
   clearInterval(exTimerInterval);
   currentView = viewName;
-  ['home', 'flashcard', 'practice', 'exam'].forEach(v => {
+  ['home', 'flashcard', 'practice', 'srs', 'exam'].forEach(v => {
     document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
   });
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.nav === viewName);
   });
   window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+/* ===== Duolingo × Apple Tactile Micro-Interactions ===== */
+function triggerHaptic(pattern) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(pattern);
+  } catch (e) {}
+}
+
+function spawnFloatingXP(anchorEl, text) {
+  if (!anchorEl) return;
+  const rect = anchorEl.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'xp-float';
+  el.textContent = text;
+  el.style.left = `${rect.left + rect.width / 2}px`;
+  el.style.top = `${Math.max(54, rect.top - 6)}px`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 680);
+}
+
+function spawnCelebrateBurst(anchorEl) {
+  const rect = anchorEl
+    ? anchorEl.getBoundingClientRect()
+    : { left: window.innerWidth / 2, top: window.innerHeight / 3, width: 0, height: 0 };
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const colors = ['#0066cc', '#2997ff', '#30d158', '#ff9f0a'];
+  for (let i = 0; i < 8; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'burst-dot';
+    const angle = (Math.PI * 2 * i) / 8 + (Math.random() * 0.25 - 0.12);
+    const dist = 42 + Math.random() * 24;
+    dot.style.left = `${cx}px`;
+    dot.style.top = `${cy}px`;
+    dot.style.background = colors[i % colors.length];
+    dot.style.setProperty('--bx', `${Math.round(Math.cos(angle) * dist)}px`);
+    dot.style.setProperty('--by', `${Math.round(Math.sin(angle) * dist)}px`);
+    document.body.appendChild(dot);
+    setTimeout(() => dot.remove(), 660);
+  }
 }
 
 function showToast(msg) {
@@ -730,6 +789,7 @@ function renderDashboard() {
   document.getElementById('active-book-title').textContent = `Level ${bookMeta.level} · ${bookMeta.babRange}`;
   document.getElementById('active-book-meta').textContent = `${bookMeta.wordCount.toLocaleString('id-ID')} kotoba · ${bookMeta.partCount} bagian`;
 
+  updateSrsBadgesUI();
   renderChaptersList();
 }
 
@@ -833,7 +893,19 @@ function renderFlashcard() {
   const total = fcWords.length;
 
   isCardFlipped = false;
-  document.getElementById('flashcard-inner').classList.remove('flipped');
+  const innerEl = document.getElementById('flashcard-inner');
+  innerEl.classList.remove('flipped', 'card-slide-in');
+  void innerEl.offsetWidth;
+  innerEl.classList.add('card-slide-in');
+
+  // Update SRS bookmark button state
+  const srsBtn = document.getElementById('fc-srs-btn');
+  if (srsBtn) {
+    const key = makeSrsKey(activeBookId, activeChapterBab, activePartNum, word);
+    const saved = !!(progressData.srs && progressData.srs[key]);
+    srsBtn.classList.toggle('saved', saved);
+    srsBtn.title = saved ? 'Tersimpan di Ulasan SRS (ketuk untuk hapus)' : 'Simpan ke Ulasan SRS';
+  }
 
   document.getElementById('fc-pos').textContent = word.pos;
   document.getElementById('fc-bab-tag').textContent = `Bab ${activeChapterBab} • Bagian ${activePartNum}`;
@@ -873,12 +945,14 @@ function renderFlashcard() {
 
 function flipCard() {
   isCardFlipped = !isCardFlipped;
+  triggerHaptic(8);
   document.getElementById('flashcard-inner').classList.toggle('flipped', isCardFlipped);
 }
 
 function nextCard() {
   if (!fcWords.length) return;
   fcIndex = (fcIndex + 1) % fcWords.length;
+  triggerHaptic(10);
   addXP(5);
   renderFlashcard();
 }
@@ -886,13 +960,43 @@ function nextCard() {
 function prevCard() {
   if (!fcWords.length) return;
   fcIndex = (fcIndex - 1 + fcWords.length) % fcWords.length;
+  triggerHaptic(10);
   renderFlashcard();
 }
 
 function toggleFurigana() {
   showFurigana = !showFurigana;
-  document.getElementById('toggleFuriganaBtn').textContent = showFurigana ? 'Furigana: ON' : 'Furigana: OFF';
-  document.getElementById('fc-kanji-display').classList.toggle('hide-furigana', !showFurigana);
+  const label = showFurigana ? 'Furigana: ON' : 'Furigana: OFF';
+  const btn1 = document.getElementById('toggleFuriganaBtn');
+  const btn2 = document.getElementById('srsFuriganaBtn');
+  if (btn1) btn1.textContent = label;
+  if (btn2) btn2.textContent = label;
+  const fcDisplay = document.getElementById('fc-kanji-display');
+  const srsDisplay = document.getElementById('srs-kanji-display');
+  if (fcDisplay) fcDisplay.classList.toggle('hide-furigana', !showFurigana);
+  if (srsDisplay) srsDisplay.classList.toggle('hide-furigana', !showFurigana);
+}
+
+function initSwipeGestures() {
+  const fcInner = document.getElementById('flashcard-inner');
+  if (fcInner) {
+    let startX = 0;
+    let startY = 0;
+    fcInner.addEventListener('touchstart', (e) => {
+      if (!e.touches || !e.touches[0]) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    fcInner.addEventListener('touchend', (e) => {
+      if (!e.changedTouches || !e.changedTouches[0]) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) nextCard();
+        else prevCard();
+      }
+    }, { passive: true });
+  }
 }
 
 /* =========================================================
@@ -939,8 +1043,10 @@ async function startPractice(bookId, bab, partNum, sessionNum, practicePartNum) 
   prAnsweredCount = 0;
   prCorrectCount = 0;
   prMistakes = 0;
+  prCombo = 0;
   prMissedWords = [];
   prAnswered = false;
+  updateComboPillUI();
 
   document.getElementById('pr-stage-title').textContent = `Bab ${data.chapter.bab} ${data.chapter.title} • Bag. ${data.part.num}`;
   document.getElementById('pr-part-badge').textContent = `Part ${prPart}/3`;
@@ -989,6 +1095,18 @@ function getDistractors(correctWord, poolWords, field) {
     pool = [...pool, ...new Set(extra)];
   }
   return shuffleArray(pool).slice(0, 3);
+}
+
+function updateComboPillUI() {
+  const pill = document.getElementById('pr-combo-pill');
+  if (!pill) return;
+  if (prCombo >= 3) {
+    pill.textContent = `${prCombo}× Beruntun`;
+    pill.classList.remove('hidden');
+    pill.classList.toggle('hot', prCombo >= 5);
+  } else {
+    pill.classList.add('hidden');
+  }
 }
 
 function updateMistakePillUI() {
@@ -1088,14 +1206,22 @@ function checkPracticeAnswer(clickedBtn, selected, correct) {
 
   if (selected === correct) {
     playTone('correct');
+    triggerHaptic(14);
     addXP(10);
     prCorrectCount++;
+    prCombo++;
+    updateComboPillUI();
+    spawnFloatingXP(clickedBtn, '+10 XP');
+    enrollWordInSrs(activeBookId, activeChapterBab, activePartNum, word, false);
     feedback.className = 'feedback-box ok';
     fbTitle.textContent = `Benar · ${PR_TIER_LABELS[prPart]} (${prPart}/3)`;
     fbDetail.innerHTML = `<strong class="font-jp">${escapeHtml(word.kanji)}</strong> (${escapeHtml(word.reading)} / ${escapeHtml(word.romaji)}) = <strong>${escapeHtml(word.meaning)}</strong>`;
   } else {
     playTone('wrong');
+    triggerHaptic([24, 35, 24]);
     prMistakes++;
+    prCombo = 0;
+    updateComboPillUI();
     prMissedWords.push({ word, selected, correct });
     clickedBtn.classList.add('wrong', 'animate-shake');
     updateMistakePillUI();
@@ -1133,7 +1259,9 @@ function finishPracticeSession() {
     }
     saveProgress();
     playTone('fanfare');
+    triggerHaptic([15, 30, 25]);
     addXP(prPart === 3 ? 50 : prPart === 2 ? 25 : 20);
+    spawnCelebrateBurst(document.getElementById('pr-complete-card'));
   } else {
     if (existing[`p${prPart}`] !== 'pass') {
       existing[`p${prPart}`] = 'fail';
@@ -1369,6 +1497,10 @@ function submitExamAnswer(selected, correct) {
   const q = exQuestions[exCurrentIndex];
   const isCorrect = selected === correct;
   playTone(isCorrect ? 'correct' : 'wrong');
+  triggerHaptic(isCorrect ? 12 : [22, 30, 22]);
+  if (isCorrect) {
+    enrollWordInSrs(activeBookId, activeChapterBab, activePartNum, q.word, false);
+  }
 
   exAnswers.push({ question: q, selected, correct, isCorrect });
   exCurrentIndex++;
@@ -1396,7 +1528,9 @@ function finishExam(timedOut) {
 
   if (passed) {
     playTone('fanfare');
+    triggerHaptic([15, 30, 25]);
     addXP(150);
+    spawnCelebrateBurst(document.getElementById('exam-result'));
     const prevBest = progressData.examPassed[exPartId] || 0;
     if (scorePct > prevBest) {
       progressData.examPassed[exPartId] = scorePct;
@@ -1474,6 +1608,395 @@ function findNextPart() {
 function goToNextPart() {
   const next = findNextPart();
   if (next) openFlashcards(next.bookId, next.bab, next.partNum);
+}
+
+/* =========================================================
+   10B. MODE 4: SRS FLASHCARD (SPACED REPETITION SYSTEM)
+   ========================================================= */
+function makeSrsKey(bookId, bab, partNum, word) {
+  return `${bookId}|${bab}|${partNum}|${word.kanji}|${word.reading}`;
+}
+
+function enrollWordInSrs(bookId, bab, partNum, word, dueNow) {
+  if (!progressData.srs) progressData.srs = {};
+  const key = makeSrsKey(bookId, bab, partNum, word);
+  if (!progressData.srs[key]) {
+    progressData.srs[key] = {
+      box: dueNow ? 0 : 1,
+      nextDue: dueNow ? Date.now() : Date.now() + DAY_MS,
+      reps: dueNow ? 0 : 1,
+      lapses: 0
+    };
+    saveProgress();
+    updateSrsBadgesUI();
+  }
+}
+
+function toggleCurrentWordSrs() {
+  if (!fcWords.length) return;
+  if (!progressData.srs) progressData.srs = {};
+  const word = fcWords[fcIndex];
+  const key = makeSrsKey(activeBookId, activeChapterBab, activePartNum, word);
+  const btn = document.getElementById('fc-srs-btn');
+  triggerHaptic(12);
+
+  if (progressData.srs[key]) {
+    delete progressData.srs[key];
+    if (btn) btn.classList.remove('saved');
+    showToast('Dihapus dari daftar Ulasan SRS');
+  } else {
+    progressData.srs[key] = {
+      box: 0,
+      nextDue: Date.now(),
+      reps: 0,
+      lapses: 0
+    };
+    if (btn) btn.classList.add('saved');
+    showToast('Disimpan ke Ulasan SRS');
+  }
+  saveProgress();
+  updateSrsBadgesUI();
+}
+
+async function syncCompletedPartsToSrs() {
+  if (!manifestData) return;
+  if (!progressData.srs) progressData.srs = {};
+  if (!progressData.srsSyncedParts) progressData.srsSyncedParts = {};
+
+  const toSync = [];
+  for (const b of manifestData.books) {
+    for (const ch of b.chapters) {
+      for (const p of ch.parts) {
+        const done = !!progressData.practiceS1[p.id] ||
+          !!progressData.practiceS2[p.id] ||
+          (progressData.examPassed[p.id] || 0) >= EX_PASS_SCORE;
+        if (done && !progressData.srsSyncedParts[p.id]) {
+          toSync.push({ bookId: b.id, bab: ch.bab, partNum: p.num, partId: p.id });
+        }
+      }
+    }
+  }
+  if (!toSync.length) return;
+
+  const uniqueBooks = [...new Set(toSync.map(item => item.bookId))];
+  for (const bId of uniqueBooks) {
+    try { await ensureBookLoaded(bId); } catch (e) {}
+  }
+
+  let added = 0;
+  for (const item of toSync) {
+    const book = bookCache[item.bookId];
+    if (!book) continue;
+    const ch = book.chapters.find(c => c.bab === item.bab);
+    const part = ch && ch.parts.find(p => p.num === item.partNum);
+    if (!part) continue;
+    for (const tuple of part.words) {
+      const w = expandWord(tuple);
+      const key = makeSrsKey(item.bookId, item.bab, item.partNum, w);
+      if (!progressData.srs[key]) {
+        progressData.srs[key] = {
+          box: 1,
+          nextDue: Date.now(),
+          reps: 1,
+          lapses: 0
+        };
+        added++;
+      }
+    }
+    progressData.srsSyncedParts[item.partId] = true;
+  }
+  if (added > 0 || toSync.length > 0) {
+    saveProgress();
+    updateSrsBadgesUI();
+  }
+}
+
+function getSrsCounts() {
+  const srs = progressData.srs || {};
+  const now = Date.now();
+  let total = 0;
+  let due = 0;
+  let nextUpcoming = Infinity;
+  for (const key of Object.keys(srs)) {
+    const entry = srs[key];
+    total++;
+    if (!entry.nextDue || entry.nextDue <= now) {
+      due++;
+    } else if (entry.nextDue < nextUpcoming) {
+      nextUpcoming = entry.nextDue;
+    }
+  }
+  return { total, due, nextUpcoming };
+}
+
+function updateSrsBadgesUI() {
+  const { due } = getSrsCounts();
+  const navBadge = document.getElementById('nav-srs-badge');
+  if (navBadge) {
+    if (due > 0) {
+      navBadge.textContent = due > 99 ? '99+' : String(due);
+      navBadge.classList.remove('hidden');
+    } else {
+      navBadge.classList.add('hidden');
+    }
+  }
+
+  const strip = document.getElementById('srs-home-strip');
+  const stripText = document.getElementById('srs-home-text');
+  if (strip && stripText) {
+    if (due > 0) {
+      stripText.textContent = `${due} kotoba siap diulas hari ini`;
+      strip.classList.remove('hidden');
+    } else {
+      strip.classList.add('hidden');
+    }
+  }
+}
+
+async function resolveSrsItems(mode) {
+  const srs = progressData.srs || {};
+  const now = Date.now();
+  const keys = Object.keys(srs);
+  const booksNeeded = new Set();
+  const parsedKeys = [];
+
+  for (const key of keys) {
+    const entry = srs[key];
+    const isDue = !entry.nextDue || entry.nextDue <= now;
+    if (mode === 'due' && !isDue) continue;
+    const parts = key.split('|');
+    if (parts.length < 5) continue;
+    const bookId = parts[0];
+    const bab = Number(parts[1]);
+    const partNum = Number(parts[2]);
+    const kanji = parts[3];
+    const reading = parts.slice(4).join('|');
+    booksNeeded.add(bookId);
+    parsedKeys.push({ key, entry, bookId, bab, partNum, kanji, reading });
+  }
+
+  for (const bId of booksNeeded) {
+    try { await ensureBookLoaded(bId); } catch (e) {}
+  }
+
+  const items = [];
+  for (const p of parsedKeys) {
+    const book = bookCache[p.bookId];
+    if (!book) continue;
+    const ch = book.chapters.find(c => c.bab === p.bab);
+    const part = ch && ch.parts.find(pt => pt.num === p.partNum);
+    if (!part) continue;
+    const tuple = part.words.find(t => t[0] === p.kanji && t[1] === p.reading);
+    if (!tuple) continue;
+    items.push({
+      key: p.key,
+      entry: p.entry,
+      bookId: p.bookId,
+      bab: p.bab,
+      partNum: p.partNum,
+      word: expandWord(tuple)
+    });
+  }
+
+  if (mode === 'due') {
+    items.sort((a, b) => (a.entry.nextDue || 0) - (b.entry.nextDue || 0));
+  }
+  return shuffleArray(items);
+}
+
+async function openSrsView(mode) {
+  srsMode = mode || 'due';
+  switchView('srs');
+  await syncCompletedPartsToSrs();
+
+  const { total, due } = getSrsCounts();
+  document.getElementById('tab-srs-due').textContent = `Siap Diulas (${due})`;
+  document.getElementById('tab-srs-all').textContent = `Semua Hafalan (${total})`;
+  document.getElementById('tab-srs-due').classList.toggle('active', srsMode === 'due');
+  document.getElementById('tab-srs-all').classList.toggle('active', srsMode === 'all');
+  document.getElementById('srs-head-title').textContent = srsMode === 'due' ? 'Ulasan SRS · Jatuh Tempo' : 'Ulasan SRS · Semua Hafalan';
+
+  srsQueue = await resolveSrsItems(srsMode);
+  srsTotalInSession = srsQueue.length;
+  srsReviewedCount = 0;
+  srsCurrentItem = null;
+  srsFlipped = false;
+
+  renderSrsCard();
+}
+
+function formatNextDueHint(nextTs) {
+  if (!nextTs || !isFinite(nextTs)) return '';
+  const diffMs = Math.max(0, nextTs - Date.now());
+  const hrs = Math.ceil(diffMs / (60 * 60 * 1000));
+  if (hrs < 24) return `Ulasan berikutnya dalam ~${Math.max(1, hrs)} jam.`;
+  const days = Math.round(hrs / 24);
+  return `Ulasan berikutnya dalam ${days} hari.`;
+}
+
+function renderSrsCard() {
+  const cardWrap = document.getElementById('srs-card-wrap');
+  const emptyCard = document.getElementById('srs-empty-card');
+  const { total, due, nextUpcoming } = getSrsCounts();
+  document.getElementById('tab-srs-due').textContent = `Siap Diulas (${due})`;
+  document.getElementById('tab-srs-all').textContent = `Semua Hafalan (${total})`;
+
+  if (!srsQueue.length) {
+    cardWrap.classList.add('hidden');
+    emptyCard.classList.remove('hidden');
+    document.getElementById('srs-progress-bar').style.width = srsTotalInSession > 0 ? '100%' : '0%';
+    document.getElementById('srs-counter').textContent = `${srsReviewedCount}/${srsTotalInSession}`;
+
+    const badge = document.getElementById('srs-empty-badge');
+    const title = document.getElementById('srs-empty-title');
+    const desc = document.getElementById('srs-empty-desc');
+    const reviewAllBtn = document.getElementById('srs-review-all-btn');
+
+    if (total === 0) {
+      badge.textContent = 'Belum Ada Hafalan';
+      badge.className = 'mastery-tier-pill';
+      title.textContent = 'Daftar SRS masih kosong';
+      desc.textContent = 'Selesaikan Latihan/Ujian atau ketuk ikon simpan di Flashcard Materi agar kotoba otomatis masuk ke jadwal ulasan SRS.';
+      reviewAllBtn.classList.add('hidden');
+    } else if (srsMode === 'due') {
+      badge.textContent = 'Ulasan Hari Ini Tuntas';
+      badge.className = 'mastery-tier-pill tier-3';
+      title.textContent = 'Semua kotoba sudah segar di ingatan';
+      desc.textContent = `${total} kotoba tersimpan di SRS. ${formatNextDueHint(nextUpcoming)}`;
+      reviewAllBtn.classList.remove('hidden');
+    } else {
+      badge.textContent = 'Sesi Ulasan Selesai';
+      badge.className = 'mastery-tier-pill tier-3';
+      title.textContent = `${srsReviewedCount} kotoba berhasil diulas`;
+      desc.textContent = 'Ingatan makin kuat. Kembali lagi besok untuk jadwal ulasan berikutnya.';
+      reviewAllBtn.classList.remove('hidden');
+    }
+    return;
+  }
+
+  emptyCard.classList.add('hidden');
+  cardWrap.classList.remove('hidden');
+
+  srsCurrentItem = srsQueue[0];
+  srsFlipped = false;
+  const word = srsCurrentItem.word;
+  const box = srsCurrentItem.entry.box || 0;
+
+  const innerEl = document.getElementById('srs-flashcard-inner');
+  innerEl.classList.remove('flipped', 'card-slide-in');
+  void innerEl.offsetWidth;
+  innerEl.classList.add('card-slide-in');
+
+  document.getElementById('srs-reveal-wrap').classList.remove('hidden');
+  document.getElementById('srs-rate-wrap').classList.add('hidden');
+
+  document.getElementById('srs-pos').textContent = word.pos;
+  const kanjiEl = document.getElementById('srs-kanji-display');
+  kanjiEl.innerHTML = word.rubyHtml;
+  kanjiEl.classList.toggle('hide-furigana', !showFurigana);
+
+  const vgWrap = document.getElementById('srs-verb-group-wrap');
+  const vgPill = document.getElementById('srs-verb-group');
+  const backVgPill = document.getElementById('srs-back-verb-group');
+  const exTag = document.getElementById('srs-ex-tag');
+  if (word.verbGroup) {
+    vgPill.textContent = word.verbGroup;
+    vgWrap.classList.remove('hidden');
+    backVgPill.textContent = word.verbGroup;
+    backVgPill.classList.remove('hidden');
+    exTag.classList.remove('hidden');
+  } else {
+    vgWrap.classList.add('hidden');
+    backVgPill.classList.add('hidden');
+    exTag.classList.add('hidden');
+  }
+
+  document.getElementById('srs-meta-tag').textContent = `Bab ${srsCurrentItem.bab} · Kotak ${box + 1}`;
+  document.getElementById('srs-reading-back').textContent = word.isKanaOnly
+    ? word.reading
+    : `${word.kanji} （${word.reading}）`;
+  document.getElementById('srs-meaning').textContent = word.meaning;
+  document.getElementById('srs-romaji').textContent = word.romaji;
+  document.getElementById('srs-example-jp').innerHTML = word.exJpHtml;
+  document.getElementById('srs-example-id').textContent = word.exId;
+
+  // Dynamic next-interval hints on rating buttons
+  const goodDays = SRS_GOOD_DAYS[Math.min(box, SRS_GOOD_DAYS.length - 1)];
+  const easyDays = SRS_EASY_DAYS[Math.min(box, SRS_EASY_DAYS.length - 1)];
+  document.getElementById('srs-int-again').textContent = 'Ulangi';
+  document.getElementById('srs-int-hard').textContent = '1h';
+  document.getElementById('srs-int-good').textContent = `${goodDays}h`;
+  document.getElementById('srs-int-easy').textContent = `${easyDays}h`;
+
+  const pct = srsTotalInSession > 0 ? Math.round((srsReviewedCount / srsTotalInSession) * 100) : 0;
+  document.getElementById('srs-progress-bar').style.width = `${pct}%`;
+  document.getElementById('srs-counter').textContent = `${Math.min(srsReviewedCount + 1, srsTotalInSession)}/${srsTotalInSession}`;
+}
+
+function flipSrsCard() {
+  if (!srsCurrentItem) return;
+  srsFlipped = !srsFlipped;
+  triggerHaptic(8);
+  document.getElementById('srs-flashcard-inner').classList.toggle('flipped', srsFlipped);
+  document.getElementById('srs-reveal-wrap').classList.toggle('hidden', srsFlipped);
+  document.getElementById('srs-rate-wrap').classList.toggle('hidden', !srsFlipped);
+}
+
+function speakSrsWord() {
+  if (!srsCurrentItem) return;
+  speakJapanese(srsCurrentItem.word.reading);
+}
+
+function rateSrsCard(rating) {
+  if (!srsCurrentItem) return;
+  const item = srsQueue.shift();
+  const entry = progressData.srs[item.key] || { box: 0, nextDue: Date.now(), reps: 0, lapses: 0 };
+  const box = entry.box || 0;
+  const rateWrap = document.getElementById('srs-rate-wrap');
+
+  if (rating === 'again') {
+    entry.box = 0;
+    entry.lapses = (entry.lapses || 0) + 1;
+    entry.nextDue = Date.now() + 10 * 60 * 1000;
+    playTone('wrong');
+    triggerHaptic([20, 30, 20]);
+    // Re-insert into current session 2 positions ahead so user recalls it immediately
+    const pos = Math.min(2, srsQueue.length);
+    srsQueue.splice(pos, 0, { ...item, entry });
+  } else {
+    srsReviewedCount++;
+    entry.reps = (entry.reps || 0) + 1;
+    let xpGain = 8;
+    if (rating === 'hard') {
+      entry.box = Math.max(1, box);
+      entry.nextDue = Date.now() + 1 * DAY_MS;
+      xpGain = 6;
+    } else if (rating === 'good') {
+      const days = SRS_GOOD_DAYS[Math.min(box, SRS_GOOD_DAYS.length - 1)];
+      entry.box = Math.min(5, box + 1);
+      entry.nextDue = Date.now() + days * DAY_MS;
+      xpGain = 10;
+    } else {
+      const days = SRS_EASY_DAYS[Math.min(box, SRS_EASY_DAYS.length - 1)];
+      entry.box = Math.min(5, box + 2);
+      entry.nextDue = Date.now() + days * DAY_MS;
+      xpGain = 12;
+    }
+    playTone('correct');
+    triggerHaptic(14);
+    addXP(xpGain);
+    spawnFloatingXP(rateWrap, `+${xpGain} XP`);
+  }
+
+  progressData.srs[item.key] = entry;
+  saveProgress();
+  updateSrsBadgesUI();
+
+  if (!srsQueue.length && srsReviewedCount > 0) {
+    playTone('fanfare');
+    spawnCelebrateBurst(document.getElementById('view-srs'));
+  }
+  renderSrsCard();
 }
 
 /* =========================================================
@@ -1590,9 +2113,11 @@ async function initApp() {
   initTheme();
   initPWA();
   initDailyTracking();
+  initSwipeGestures();
   try {
     await loadManifest();
     renderDashboard();
+    syncCompletedPartsToSrs().catch(() => {});
     // Ask for user name on first visit (preserves all existing progress!)
     if (!progressData.userName) {
       openNameModal(false);

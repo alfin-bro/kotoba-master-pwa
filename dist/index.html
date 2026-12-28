@@ -107,6 +107,15 @@
         <div id="book-tabs" class="hero-level-tabs" role="tablist" aria-label="Pilih Level JLPT"></div>
       </div>
 
+      <!-- Compact SRS Due Strip (only shown when cards are due) -->
+      <div id="srs-home-strip" class="srs-strip hidden">
+        <div class="srs-strip-left">
+          <span class="srs-strip-dot"></span>
+          <span id="srs-home-text" class="srs-strip-text">0 kotoba siap diulas hari ini</span>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="navigateNav('srs')">Ulas →</button>
+      </div>
+
       <!-- Chapters List -->
       <div class="chapters-section">
         <div class="section-head">
@@ -143,9 +152,14 @@
           <div class="fc-face fc-front">
             <div class="fc-face-top">
               <span id="fc-pos" class="fc-pos">Kata Benda</span>
-              <button class="speak-btn" onclick="event.stopPropagation(); speakCurrentWord()" title="Dengar Pelafalan" aria-label="Dengar Pelafalan">
-                <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
-              </button>
+              <div class="fc-top-actions">
+                <button id="fc-srs-btn" class="speak-btn bookmark-btn" onclick="event.stopPropagation(); toggleCurrentWordSrs()" title="Simpan ke Ulasan SRS" aria-label="Simpan ke Ulasan SRS">
+                  <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                </button>
+                <button class="speak-btn" onclick="event.stopPropagation(); speakCurrentWord()" title="Dengar Pelafalan" aria-label="Dengar Pelafalan">
+                  <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+                </button>
+              </div>
             </div>
 
             <div class="fc-center">
@@ -223,7 +237,10 @@
 
       <div id="pr-question-card" class="quiz-card">
         <div class="quiz-card-top">
-          <span id="pr-prompt-label" class="quiet-label">Cara Baca Kanji</span>
+          <div class="quiz-top-left">
+            <span id="pr-prompt-label" class="quiet-label">Cara Baca Kanji</span>
+            <span id="pr-combo-pill" class="combo-pill hidden">3× Beruntun</span>
+          </div>
           <span id="pr-mistake-pill" class="mistake-pill">Salah 0/2</span>
         </div>
 
@@ -382,9 +399,121 @@
       </div>
     </section>
 
+    <!-- ==================== VIEW 5: ULASAN SRS (SPACED REPETITION) ==================== -->
+    <section id="view-srs" class="view-stack hidden">
+      <div class="minimal-head">
+        <h2 id="srs-head-title" class="minimal-title">Ulasan SRS</h2>
+        <button id="srsFuriganaBtn" class="pill-toggle" onclick="toggleFurigana()">Furigana: ON</button>
+      </div>
+
+      <div class="inline-progress-row">
+        <div class="progress-track">
+          <div id="srs-progress-bar" class="progress-fill" style="width: 0%"></div>
+        </div>
+        <span id="srs-counter" class="inline-progress-text">0/0</span>
+      </div>
+
+      <div class="segmented-bar">
+        <button id="tab-srs-due" class="seg-btn active" onclick="openSrsView('due')">Siap Diulas (0)</button>
+        <button id="tab-srs-all" class="seg-btn" onclick="openSrsView('all')">Semua Hafalan (0)</button>
+      </div>
+
+      <!-- Active SRS Flashcard -->
+      <div id="srs-card-wrap" class="srs-stage">
+        <div class="fc-scene">
+          <div id="srs-flashcard-inner" class="fc-inner" onclick="flipSrsCard()">
+            <!-- FRONT -->
+            <div class="fc-face fc-front">
+              <div class="fc-face-top">
+                <span id="srs-pos" class="fc-pos">Kata Benda</span>
+                <button class="speak-btn" onclick="event.stopPropagation(); speakSrsWord()" title="Dengar Pelafalan" aria-label="Dengar Pelafalan">
+                  <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+                </button>
+              </div>
+
+              <div class="fc-center">
+                <div id="srs-kanji-display" class="fc-word"></div>
+              </div>
+
+              <div id="srs-verb-group-wrap" class="fc-verb-group-wrap hidden">
+                <span id="srs-verb-group" class="verb-group-pill"></span>
+              </div>
+
+              <div class="fc-foot">
+                <span id="srs-meta-tag">Bab 1 · Kotak 1</span>
+                <span>Ketuk untuk cek ingatan</span>
+              </div>
+            </div>
+
+            <!-- BACK -->
+            <div class="fc-face fc-back">
+              <div class="fc-face-top">
+                <span class="fc-pos">Arti &amp; Ingatan</span>
+                <button class="speak-btn" onclick="event.stopPropagation(); speakSrsWord()" title="Dengar Pelafalan" aria-label="Dengar Pelafalan">
+                  <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>
+                </button>
+              </div>
+
+              <div class="fc-center">
+                <div id="srs-reading-back" class="fc-reading"></div>
+                <div id="srs-meaning" class="fc-meaning"></div>
+                <div id="srs-romaji" class="fc-romaji"></div>
+                <div class="fc-example">
+                  <div id="srs-ex-tag" class="fc-ex-tag hidden">Contoh Bentuk Sopan</div>
+                  <div id="srs-example-jp" class="fc-ex-jp"></div>
+                  <div id="srs-example-id" class="fc-ex-id"></div>
+                </div>
+              </div>
+
+              <div class="fc-foot">
+                <span id="srs-back-verb-group" class="verb-group-pill hidden"></span>
+                <span style="margin-left:auto;">Seberapa ingat?</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="srs-reveal-wrap">
+          <button class="btn btn-primary" style="width:100%;" onclick="flipSrsCard()">Lihat Arti</button>
+        </div>
+
+        <div id="srs-rate-wrap" class="srs-rate-grid hidden">
+          <button class="srs-rate-btn rate-again" onclick="rateSrsCard('again')">
+            <span class="rate-lbl">Lupa</span>
+            <span id="srs-int-again" class="rate-int">Ulangi</span>
+          </button>
+          <button class="srs-rate-btn rate-hard" onclick="rateSrsCard('hard')">
+            <span class="rate-lbl">Susah</span>
+            <span id="srs-int-hard" class="rate-int">1h</span>
+          </button>
+          <button class="srs-rate-btn rate-good" onclick="rateSrsCard('good')">
+            <span class="rate-lbl">Ingat</span>
+            <span id="srs-int-good" class="rate-int">3h</span>
+          </button>
+          <button class="srs-rate-btn rate-easy" onclick="rateSrsCard('easy')">
+            <span class="rate-lbl">Mudah</span>
+            <span id="srs-int-easy" class="rate-int">7h</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SRS Empty / Completed State -->
+      <div id="srs-empty-card" class="quiz-card hidden">
+        <div>
+          <span id="srs-empty-badge" class="mastery-tier-pill tier-3">Ulasan Tuntas</span>
+          <h3 id="srs-empty-title" class="result-title">Semua kotoba sudah diulas</h3>
+          <p id="srs-empty-desc" class="result-desc"></p>
+        </div>
+        <div class="result-actions">
+          <button id="srs-review-all-btn" class="btn btn-primary hidden" onclick="openSrsView('all')">Ulas Semua Hafalan</button>
+          <button class="btn btn-pearl" onclick="navigateNav('home')">Beranda</button>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- Bottom Frosted Navigation Bar (Apple floating-sticky-bar) -->
+  <!-- Bottom Frosted Navigation Bar (Apple floating-sticky-bar, 5 Tabs) -->
   <nav class="bottom-nav" aria-label="Navigasi Utama">
     <div class="bottom-nav-inner">
       <button class="nav-item active" data-nav="home" onclick="navigateNav('home')">
@@ -398,6 +527,13 @@
       <button class="nav-item" data-nav="practice" onclick="navigateNav('practice')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
         <span>Latihan</span>
+      </button>
+      <button class="nav-item" data-nav="srs" onclick="navigateNav('srs')">
+        <span class="nav-ico-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          <span id="nav-srs-badge" class="nav-badge hidden">0</span>
+        </span>
+        <span>SRS</span>
       </button>
       <button class="nav-item" data-nav="exam" onclick="navigateNav('exam')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
