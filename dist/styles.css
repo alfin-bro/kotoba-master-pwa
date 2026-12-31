@@ -287,6 +287,10 @@ button:disabled {
   animation: fadeUp 0.16s ease-out;
 }
 
+#view-home {
+  padding-bottom: 58px;
+}
+
 /* Zero-Scroll 100dvh Compact Rhythm on Active Study Views (Mobile-First) */
 #view-flashcard,
 #view-practice,
@@ -2006,6 +2010,79 @@ html.dark .rate-good {
 @keyframes burstOut {
   0% { opacity: 1; transform: translate(0, 0) scale(1); }
   100% { opacity: 0; transform: translate(var(--bx), var(--by)) scale(0.3); }
+}
+
+/* ===== SAWERIA SUPPORT CTA (Vivid Rose-Pink Distinct Accent, Beranda Sticky + Completion CTA) ===== */
+.support-sticky-pill {
+  position: fixed;
+  z-index: 35;
+  bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom, 0px));
+  right: max(16px, calc(50% - 342px));
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  background: #db2777;
+  border: 1px solid #f472b6;
+  border-bottom: 3px solid #9d174d;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1), background-color 0.14s ease, border-bottom-width 0.1s ease;
+}
+
+.support-sticky-pill .ui-ico,
+.support-cta-btn .ui-ico {
+  width: 15px;
+  height: 15px;
+  color: #ffffff;
+}
+
+.support-sticky-pill:hover,
+.support-cta-btn:hover {
+  background: #e11d74;
+}
+
+.support-sticky-pill:active,
+.support-cta-btn:active {
+  transform: translateY(2px) scale(0.97);
+  border-bottom-width: 1px;
+}
+
+.support-inline {
+  padding-top: 16px;
+  margin-top: 6px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.support-caption {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.support-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  background: #db2777;
+  border: 1px solid #f472b6;
+  border-bottom: 3px solid #9d174d;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.3, 1), background-color 0.14s ease, border-bottom-width 0.1s ease;
 }
 
 .nav-item {

@@ -294,6 +294,13 @@
           <button id="pr-review-materi-btn" class="btn btn-secondary hidden" onclick="openFlashcards(activeBookId, activeChapterBab, activePartNum)">Buka Materi</button>
           <button class="btn btn-pearl" onclick="navigateNav('home')">Beranda</button>
         </div>
+        <div id="pr-support-note" class="support-inline hidden">
+          <span class="support-caption">Merasa terbantu?</span>
+          <a href="https://saweria.co/alfinstd" target="_blank" rel="noopener noreferrer" class="support-cta-btn">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+            <span>Beliin Alfin kopi 😊</span>
+          </a>
+        </div>
       </div>
     </section>
 
@@ -391,6 +398,13 @@
             <button class="btn btn-primary" onclick="startExamCurrent()">Ulangi Ujian</button>
             <button id="ex-next-part-btn" class="btn btn-secondary hidden" onclick="goToNextPart()">Bagian Berikutnya →</button>
             <button class="btn btn-pearl" onclick="navigateNav('home')">Beranda</button>
+          </div>
+          <div id="ex-support-note" class="support-inline hidden">
+            <span class="support-caption">Merasa terbantu?</span>
+            <a href="https://saweria.co/alfinstd" target="_blank" rel="noopener noreferrer" class="support-cta-btn">
+              <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+              <span>Beliin Alfin kopi 😊</span>
+            </a>
           </div>
         </div>
 
@@ -510,10 +524,23 @@
           <button id="srs-review-all-btn" class="btn btn-primary hidden" onclick="openSrsView('all')">Ulas Semua Hafalan</button>
           <button class="btn btn-pearl" onclick="navigateNav('home')">Beranda</button>
         </div>
+        <div id="srs-support-note" class="support-inline hidden">
+          <span class="support-caption">Merasa terbantu?</span>
+          <a href="https://saweria.co/alfinstd" target="_blank" rel="noopener noreferrer" class="support-cta-btn">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+            <span>Beliin Alfin kopi 😊</span>
+          </a>
+        </div>
       </div>
     </section>
 
   </main>
+
+  <!-- Sticky Support Pill (Beranda only — auto-hidden during active study!) -->
+  <a id="support-sticky-pill" class="support-sticky-pill" href="https://saweria.co/alfinstd" target="_blank" rel="noopener noreferrer" aria-label="Beliin Alfin kopi di Saweria">
+    <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+    <span>Beliin Alfin kopi 😊</span>
+  </a>
 
   <!-- Bottom Frosted Navigation Bar (Apple floating-sticky-bar, 5 Tabs) -->
   <nav class="bottom-nav" aria-label="Navigasi Utama">

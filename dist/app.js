@@ -591,6 +591,9 @@ function switchView(viewName) {
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.nav === viewName);
   });
+  // Keep sticky support pill strictly on Beranda so study views stay 100% distraction-free
+  const supportPill = document.getElementById('support-sticky-pill');
+  if (supportPill) supportPill.classList.toggle('hidden', viewName !== 'home');
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
@@ -1332,6 +1335,9 @@ function finishPracticeSession() {
     missedList.innerHTML = '';
   }
 
+  const prSupport = document.getElementById('pr-support-note');
+  if (prSupport) prSupport.classList.toggle('hidden', !passed);
+
   if (!passed) {
     badgeEl.textContent = `Tidak Lulus · Remedial Part ${prPart}`;
     badgeEl.className = 'mastery-tier-pill tier-fail';
@@ -1578,6 +1584,8 @@ function finishExam(timedOut) {
   // Show "Bagian Berikutnya" button if passed and a next part exists
   const nextPart = findNextPart();
   document.getElementById('ex-next-part-btn').classList.toggle('hidden', !passed || !nextPart);
+  const exSupport = document.getElementById('ex-support-note');
+  if (exSupport) exSupport.classList.toggle('hidden', !passed);
 
   const reviewList = document.getElementById('ex-review-list');
   reviewList.innerHTML = exAnswers
@@ -1863,6 +1871,8 @@ function renderSrsCard() {
     const title = document.getElementById('srs-empty-title');
     const desc = document.getElementById('srs-empty-desc');
     const reviewAllBtn = document.getElementById('srs-review-all-btn');
+    const srsSupport = document.getElementById('srs-support-note');
+    if (srsSupport) srsSupport.classList.toggle('hidden', total === 0);
 
     if (total === 0) {
       badge.textContent = 'Belum Ada Hafalan';
